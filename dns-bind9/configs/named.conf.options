@@ -1,0 +1,24 @@
+// Global settings of the DNS server
+options {
+    directory "/var/cache/bind";
+
+    // Search the internet for names we do not manage, but only for the lab network
+    recursion yes;
+    allow-recursion { 192.168.50.0/24; };
+
+    // Anybody can ask about the zones we manage
+    allow-query { any; };
+
+    listen-on { 192.168.50.129; 127.0.0.1; };
+    dnssec-validation auto;
+};
+
+// Write every DNS query to a file
+logging {
+    channel query_log {
+        file "/var/log/named/query.log";
+        severity info;
+        print-time yes;
+    };
+    category queries { query_log; };
+};

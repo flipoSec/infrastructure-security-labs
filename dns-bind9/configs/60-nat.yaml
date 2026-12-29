@@ -1,0 +1,6 @@
+# Second network card (NAT), so the server can reach the internet
+network:
+  version: 2
+  ethernets:
+    ens37:
+      dhcp4: true

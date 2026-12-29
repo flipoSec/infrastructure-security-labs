@@ -1,0 +1,12 @@
+// Hardened version: nobody can copy the zones
+zone "lab.local" {
+    type master;
+    file "/etc/bind/zones/db.lab.local";
+    allow-transfer { none; };
+};
+
+zone "50.168.192.in-addr.arpa" {
+    type master;
+    file "/etc/bind/zones/db.192.168.50";
+    allow-transfer { none; };
+};

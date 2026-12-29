@@ -1,0 +1,11 @@
+$TTL 86400
+@   IN  SOA   ns1.lab.local. admin.lab.local. (
+                  2026122802 ; serial
+                  3600       ; refresh
+                  1800       ; retry
+                  604800     ; expire
+                  86400 )    ; minimum
+@       IN  NS      ns1.lab.local.
+129     IN  PTR     ns1.lab.local.
+11      IN  PTR     app.lab.local.
+12      IN  PTR     mail.lab.local.

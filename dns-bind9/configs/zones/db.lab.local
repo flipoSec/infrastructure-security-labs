@@ -1,0 +1,15 @@
+$TTL 86400
+@       IN  SOA   ns1.lab.local. admin.lab.local. (
+                      2024010101 ; serial
+                      3600       ; refresh
+                      1800       ; retry
+                      604800     ; expire
+                      86400 )    ; minimum
+@       IN  NS      ns1.lab.local.
+ns1     IN  A       192.168.50.129
+www     IN  A       192.168.50.129
+app     IN  A       192.168.50.11
+mail    IN  A       192.168.50.12
+@       IN  MX  10  mail.lab.local.
+www     IN  TXT     "lab zone for DNS practice"
+ftp     IN  CNAME   www.lab.local.
