@@ -22,11 +22,10 @@ I installed Nginx on a clean Ubuntu Server, wrote a complete `nginx.conf` myself
 
 | Machine | Role | Address |
 |---|---|---|
-| Ubuntu Server 24.04, Nginx 1.24 (`nginx-srvr`) | Web server | `192.168.1.169` (bridge), `192.168.50.11` (host-only) |
-| Ubuntu laptop | Visitor | `192.168.1.188` (home network) |
-| Kali Linux | Visitor | `192.168.50.128` (host-only) |
+| `nginx-srvr`: Ubuntu Server 24.04, Nginx 1.24 | Web server | `192.168.1.169` (`ens33`) |
+| Client: Ubuntu Desktop | Visitor | `192.168.1.188` |
 
-The laptop is another physical machine, so it uses the bridge address. Kali uses the host-only address.
+The server is a VMware virtual machine with one network card, in bridge mode. So it is on my home network, like a physical machine, and the client reaches it directly. The router gives the address with DHCP: change `192.168.1.169` if yours is different.
 
 ## Files
 
@@ -34,10 +33,9 @@ The laptop is another physical machine, so it uses the bridge address. Kali uses
 |---|---|---|
 | [static](configs/static) | `/etc/nginx/sites-available/` | The site `static.lab.local` |
 | [mini.conf](configs/mini.conf) | `/etc/nginx/` | A complete `nginx.conf` of 19 lines, to learn |
-| [60-lab.yaml](configs/60-lab.yaml) | `/etc/netplan/` | Fixed address on the host-only card |
 | [site/static/](site/static) | `/var/www/static/` | The pages of `static.lab.local` |
 | [site/mini/](site/mini) | `/var/www/mini/` | The page for `mini.conf` |
-| [test.sh](test.sh) | On the visitor | Shows the HTTP code of each address |
+| [test.sh](test.sh) | On the client | Shows the HTTP code of each address |
 
 ## How to rebuild it
 
@@ -58,7 +56,7 @@ sudo ln -s /etc/nginx/sites-available/static /etc/nginx/sites-enabled/static
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-On the visitor, give a name to the address of the server, then test:
+On the client, give a name to the address of the server, then test:
 
 ```bash
 echo "192.168.1.169 static.lab.local" | sudo tee -a /etc/hosts
@@ -77,18 +75,19 @@ I killed one worker. The master started a new one at once (3359 is gone, 3525 is
 
 ## How Nginx finds a page
 
-After the installation, Nginx shows its [welcome page](screenshots/01-welcome-page.png). But where does it find it? A program must ask Linux each time it wants to read a file. `strace` shows these questions:
+After the installation, Nginx shows its [welcome page](screenshots/01-welcome-page.png). But where does it find it? A program must ask Linux each time it wants to read a file. `strace` shows these questions (`pgrep` gives the numbers of the workers):
 
 ```bash
 ps -C nginx -o user,pid,ppid,cmd
-sudo strace -p 3359 -p 3361 -e trace=accept4,recvfrom,newfstatat,openat,writev,sendfile,write
+sudo strace -p "$(pgrep -d, -u www-data nginx)" \
+  -e trace=accept4,recvfrom,newfstatat,openat,writev,sendfile,write
 ```
 
-![strace during one visit from Kali](screenshots/03-strace.png)
+![strace during one visit of the client](screenshots/03-strace.png)
 
 | What we see | What it means |
 |---|---|
-| `recvfrom ... "HEAD / HTTP/1.1"` | Kali asks for `/` (`HEAD`, because I used `curl -I`) |
+| `recvfrom ... "HEAD / HTTP/1.1"` | The client asks for `/` (`HEAD`, because I used `curl -I`) |
 | `newfstatat "/var/www/html/"`, two times | `try_files` tests `$uri`, then `$uri/`: it is a folder |
 | `index.html` and `index.htm`: `ENOENT` | `index` tries the names in order. These two do not exist |
 | `index.nginx-debian.html`: `0` | The third name exists |
@@ -187,6 +186,6 @@ location /show/ {
 
 | Problem | Cause | Fix |
 |---|---|---|
-| The card `ens37` had two addresses ([screenshot](screenshots/16-two-addresses.png)) | `dhcp4: true` together with a fixed address | `dhcp4: false` in [60-lab.yaml](configs/60-lab.yaml), then `sudo netplan apply` |
+| The server had a second network card that nobody needed | I copied the host-only network of my DNS lab without asking why | Remove the card: the client is on the home network, so one bridged card is enough |
 | `static.lab.local` showed the page of another site | The file was only in `sites-available` | Create the link in `sites-enabled`, then reload |
 | `style.css` gave 404 after I put the original `nginx.conf` back | The default site uses `/var/www/html`, and my style is in `/var/www/mini` | Normal: my small site exists only with `mini.conf` |
