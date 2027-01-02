@@ -1,0 +1,29 @@
+[Unit]
+Description=Auth API (Spring Boot)
+After=network.target postgresql.service redis-server.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=authapi
+EnvironmentFile=/etc/authapi/authapi.env
+ExecStart=/usr/bin/java -jar /opt/authapi/auth-api.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+
+# The locks: if an attacker takes my app, he stays closed inside
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target
